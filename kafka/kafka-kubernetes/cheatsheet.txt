@@ -1,0 +1,2 @@
+kubectl create deployment kafka --image=apache/kafka:4.1.1
+docker pull apache/kafka:4.1.1

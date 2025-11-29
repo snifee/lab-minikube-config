@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kdc-server
+  namespace: kerberos-dev
+spec:
+  serviceName: "kdc-service"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kdc-server
+  template:
+    metadata:
+      labels:
+        app: kdc-server
+    spec:
+      containers:
+        - name: kdc-server
+          image: localhost/kdc-server:latest
+          ports:
+            - containerPort: 749
+              name: kadmind-port
+            - containerPort: 88
+              name: kdc-port
+          volumeMounts:
+            - name: kdc-storage
+              mountPath: /dev/urandom:/dev/random
+      volumes:
+        - name: kdc-storage
+          persistentVolumeClaim:
+            claimName: kdc-pvc
