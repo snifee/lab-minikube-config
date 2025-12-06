@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kdc-ssh-server
+  namespace: kerberos-dev
+  labels:
+    app: kdc-ssh-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kdc-ssh-server
+  template:
+    metadata:
+      labels:
+        app: kdc-ssh-server
+    spec:
+      containers:
+      - name: kdc-ssh-server
+        image: docker.io/library/kdc-ssh-server:latest
+        imagePullPolicy: Never
+        resources:
+          limits:
+            memory: "1280Mi"
+            cpu: "500m"
+          requests:
+            memory: "1280Mi"
+            cpu: "500m"
+        ports:
+          - containerPort: 749
+            name: kadmind-port
+          - containerPort: 88
+            name: kdc-port
+          - containerPort: 22
+            name: ssh-port
+        env:
+          - name: REALM
+            value: EXAMPLE.COM
+          - name: SUPPORTED_ENCRYPTION_TYPES
+            value: aes256-cts-hmac-sha1-96:normal
+          - name: KADMIN_PRINCIPAL
+            value: kadmin/admin
+          - name: KADMIN_PASSWORD
+            value: adminpassword
+        volumeMounts:
+          - name: kdc-storage
+            mountPath: /dev/urandom:/dev/random
+      volumes:
+        - name: kdc-storage
+          persistentVolumeClaim:
+            claimName: kdc-ssh-pvc

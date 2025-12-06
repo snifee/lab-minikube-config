@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: kafka-pvc
+  name: kafka-broker-pvc
   namespace: kafka-dev
 spec:
   accessModes:

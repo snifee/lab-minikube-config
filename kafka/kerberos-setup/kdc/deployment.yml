@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kdc-server
+  namespace: kerberos-dev
+  labels:
+    app: kdc-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kdc-server
+  template:
+    metadata:
+      labels:
+        app: kdc-server
+    spec:
+      containers:
+        - name: kdc-server
+          image: docker.io/library/kdc-server:latest
+          imagePullPolicy: Never
+          resources:
+            limits:
+              memory: "500Mi"
+              cpu: "500m"
+            requests:
+              memory: "500Mi"
+              cpu: "500m"
+          env:
+            - name: REALM
+              value: EXAMPLE.COM
+            - name: SUPPORTED_ENCRYPTION_TYPES
+              value: aes256-cts-hmac-sha1-96:normal
+            - name: KADMIN_PRINCIPAL
+              value: kadmin/admin
+            - name: KADMIN_PASSWORD
+              value: adminpassword
+          ports:
+            - containerPort: 749
+              name: kadmind-port
+            - containerPort: 88
+              name: kdc-port
+          volumeMounts:
+            - name: kdc-storage
+              mountPath: /dev/urandom:/dev/random
+      volumes:
+        - name: kdc-storage
+          persistentVolumeClaim:
+            claimName: kdc-pvc

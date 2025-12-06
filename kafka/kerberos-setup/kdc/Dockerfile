@@ -8,10 +8,5 @@ RUN apt-get -qq install locales krb5-kdc krb5-admin-server
 RUN apt-get -qq install vim 
 RUN apt-get -qq clean
 
-ENV REALM=EXAMPLE.COM
-ENV SUPPORTED_ENCRYPTION_TYPES=aes256-cts-hmac-sha1-96:normal
-ENV KADMIN_PRINCIPAL=kadmin/admin
-ENV KADMIN_PASSWORD=adminpassword
-
 COPY init-script.sh /tmp/
-CMD /tmp/init-script.sh
+ENTRYPOINT [ "/tmp/init-script.sh" ] 

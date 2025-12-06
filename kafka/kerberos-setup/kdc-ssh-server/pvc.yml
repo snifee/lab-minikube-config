@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: kdc-pvc
+  name: kdc-ssh-pvc
   namespace: kerberos-dev
 spec:
   accessModes:

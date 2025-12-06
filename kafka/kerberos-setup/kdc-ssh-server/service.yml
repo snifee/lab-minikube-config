@@ -1,17 +1,21 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: kdc-service
+  name: kdc-ssh-service
   namespace: kerberos-dev
 spec:
   selector:
-    app: kdc-server
+    app: kdc-ssh-server
   ports:
-    - name: kdc-kadmind_port
+    - name: kadmind-port
       protocol: TCP
       port: 749
       targetPort: 749
-    - name: kdc_ports
+    - name: kdc-port
       protocol: UDP
       port: 88
       targetPort: 88
+    - name: ssh-port
+      protocol: TCP
+      port: 22
+      targetPort: 2222
