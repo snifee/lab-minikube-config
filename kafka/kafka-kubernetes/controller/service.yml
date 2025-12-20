@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-controller-service
+  namespace: kafka-dev
+spec:
+  selector:
+    app: kafka-controller
+  ports:
+    - name: kafka-controller
+      protocol: TCP
+      port: 9092
+      targetPort: 9092
+    - name: controller
+      protocol: TCP
+      port: 9101
+      targetPort: 9101

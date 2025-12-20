@@ -1,5 +1,5 @@
 echo "Building KDC server Docker image..."
-docker build -f Dockerfile -q -t kdc-server:latest .
+docker build -f Dockerfile -q -t kdc-server-1:latest .
 
 echo "\nApplying Kubernetes configurations for KDC server..."
 kubectl apply -f pvc.yml

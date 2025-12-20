@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: kdc-server
-          image: docker.io/library/kdc-server:latest
+          image: docker.io/library/kdc-server-1:latest
           imagePullPolicy: Never
           resources:
             limits:
@@ -28,11 +28,17 @@ spec:
               cpu: "500m"
           env:
             - name: REALM
-              value: EXAMPLE.COM
+              value: SNIFEE.COM
             - name: SUPPORTED_ENCRYPTION_TYPES
               value: aes256-cts-hmac-sha1-96:normal
             - name: KADMIN_PRINCIPAL
               value: kadmin/admin
+            - name: KCLIENT_PRINCIPAL
+              value: client/client
+            - name: KBROKER_PRINCIPAL
+              value: kafka/broker
+            - name: KCONTROLLER_PRINCIPAL
+              value: kafka/controller
             - name: KADMIN_PASSWORD
               value: adminpassword
           ports:

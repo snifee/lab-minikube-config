@@ -35,7 +35,7 @@ spec:
             name: ssh-port
         env:
           - name: REALM
-            value: EXAMPLE.COM
+            value: SNIFEE.COM
           - name: SUPPORTED_ENCRYPTION_TYPES
             value: aes256-cts-hmac-sha1-96:normal
           - name: KADMIN_PRINCIPAL
