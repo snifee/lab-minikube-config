@@ -1,0 +1,17 @@
+FROM confluentinc/cp-kafka:latest
+
+USER root
+
+COPY config/starter-controller.sh /starter-controller.sh
+COPY config/controller-jaas.conf /opt/kafka/config/kraft/controller-jaas.conf
+COPY config/krb5.conf /etc/krb5.conf
+COPY config/kafka-controller.keytab /opt/kafka/config/kraft/keytabs/kafka-controller.keytab
+
+# RUN mkdir -p /opt/kafka/config/kraft/keys
+RUN chmod 777 -R /opt/kafka/config/kraft
+RUN chmod 777 -R /opt/kafka/config/kraft/keys
+
+
+RUN chmod +x /starter-controller.sh
+
+ENTRYPOINT [ "/starter-controller.sh"]

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kerberos-storage-pvc
+  namespace: kerberos-dev
+spec:
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: "standard"
+  accessModes:
+    - ReadWriteMany
+  volumeName: "kerberos-storage-pv"
+

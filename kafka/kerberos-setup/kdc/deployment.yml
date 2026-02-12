@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: kdc-server
-          image: docker.io/library/kdc-server-1:latest
+          image: docker.io/library/kdc-server-1:0.5.15
           imagePullPolicy: Never
           resources:
             limits:
@@ -40,16 +40,16 @@ spec:
             - name: KCONTROLLER_PRINCIPAL
               value: kafka/controller
             - name: KADMIN_PASSWORD
-              value: adminpassword
+              value: adminPass1234
           ports:
             - containerPort: 749
               name: kadmind-port
             - containerPort: 88
               name: kdc-port
           volumeMounts:
-            - name: kdc-storage
-              mountPath: /dev/urandom:/dev/random
+            - name: kerberos-storage
+              mountPath: /mnt
       volumes:
-        - name: kdc-storage
+        - name: kerberos-storage
           persistentVolumeClaim:
-            claimName: kdc-pvc
+            claimName: kerberos-storage-pvc

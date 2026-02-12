@@ -4,8 +4,9 @@
 # The starter-broker.sh is preparing to the container for kafka authentication.     -
 # ======================================================================================
 
-create_keys() {
+mkdir -p /mnt/kafka/keys
 
+create_keys() {
     echo "Creating broker's keystore..."
     keytool -genkey \
         -alias broker \
@@ -61,6 +62,9 @@ create_keys() {
     # import_controller_cert
 
     chmod 777 -R /opt/kafka/config/kraft/keys
+
+    cp -a /opt/kafka/config/kraft/keys/. /mnt/kafka/keys
+
 }
 
 import_controller_cert() {

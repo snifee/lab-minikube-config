@@ -3,16 +3,17 @@
 # The starter-controller.sh is preparing to the container for kafka authentication. -
 # ======================================================================================
 
-create_keys() {
+mkdir -p /mnt/kafka/keys
 
+create_keys() {
     echo "Creating controller's keystore..."
     keytool -genkey \
         -alias controller \
         -keyalg RSA \
         -keysize 2048 \
         -keystore /opt/kafka/config/kraft/keys/controller.keystore.jks \
-        -storepass cagri3541 \
-        -keypass cagri3541 \
+        -storepass admin1234 \
+        -keypass admin1234 \
         -dname "CN=controller, OU=kafka, O=example, L=kafka, ST=kafka, C=kafka"
 
     echo "Exporting controller's certificate..."
@@ -20,14 +21,14 @@ create_keys() {
         -alias controller \
         -keystore /opt/kafka/config/kraft/keys/controller.keystore.jks \
         -file /opt/kafka/config/kraft/keys/controller.cert \
-        -storepass cagri3541
+        -storepass admin1234
 
     echo "Creating controller's truststore..."
     keytool -keystore /opt/kafka/config/kraft/keys/controller.truststore.jks \
         -alias controller \
         -importcert \
         -file /opt/kafka/config/kraft/keys/controller.cert \
-        -storepass cagri3541 \
+        -storepass admin1234 \
         -noprompt
 
     # ==================================================================================
@@ -36,14 +37,16 @@ create_keys() {
     # controller's truststore.                                                         - 
     # ==================================================================================
 
-    # import_broker_cert
+    import_broker_cert
 
     chmod 777 -R /opt/kafka/config/kraft/keys
+
+    cp -a /opt/kafka/config/kraft/keys/. /mnt/kafka/keys
 }
 
 import_broker_cert() {
     echo "Waiting for broker certificate..."
-    while [ ! -f /opt/kafka/config/kraft/keys/broker.cert ]; do
+    while [ ! -f /opt/kafka/config/kraft/keys/ .cert ]; do
         sleep 5
         echo "Still waiting for broker.cert..."
     done
@@ -53,7 +56,7 @@ import_broker_cert() {
         -alias broker \
         -file /opt/kafka/config/kraft/keys/broker.cert \
         -keystore /opt/kafka/config/kraft/keys/controller.truststore.jks \
-        -storepass cagri3541 \
+        -storepass admin1234 \
         -noprompt
 }
 
@@ -88,22 +91,22 @@ else
     echo "All keys exist"
 fi
 
-if [ ! -f "/kafka/kraft-controller-logs/meta.properties" ]; then
-    echo "Formatting storage directory..."
+# if [ ! -f "/kafka/kraft-controller-logs/meta.properties" ]; then
+#     echo "Formatting storage directory..."
     
-    /opt/kafka/bin/kafka-storage.sh format \
-        --config /opt/kafka/config/kraft/controller.properties \
-        --cluster-id h96i_0NbQrqSDy33dP9U7Q
+#     /opt/kafka/bin/kafka-storage.sh format \
+#         --config /opt/kafka/config/kraft/controller.properties \
+#         --cluster-id h96i_0NbQrqSDy33dP9U7Q
     
-    if [ ! -f "/kafka/kraft-controller-logs/meta.properties" ]; then
-        echo "meta.properties file was not created after formatting"
-        exit 1
-    fi
+#     if [ ! -f "/kafka/kraft-controller-logs/meta.properties" ]; then
+#         echo "meta.properties file was not created after formatting"
+#         exit 1
+#     fi
     
-    echo "Storage directory formatted successfully"
-else
-    echo "Storage directory already formatted, meta.properties exists"
-fi
+#     echo "Storage directory formatted successfully"
+# else
+#     echo "Storage directory already formatted, meta.properties exists"
+# fi
 
 echo "Starting Kafka controller..."
-exec /opt/kafka/bin/kafka-server-start.sh /opt/kafka/config/kraft/controller.properties
+exec /opt/kafka/bin/kafka-server-start.sh

@@ -7,11 +7,15 @@ spec:
   selector:
     app: kafka-broker
   ports:
-    - name: kafka-broker
+    - name: broker
       protocol: TCP
       port: 9092
       targetPort: 9092
-    - name: controller
+    - name: broker-internal
+      protocol: TCP
+      port: 9090
+      targetPort: 9090
+    - name: jmx-port
       protocol: TCP
       port: 9101
       targetPort: 9101

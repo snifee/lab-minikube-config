@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kafka-keys-storage-pvc
+  namespace: kafka-dev
+spec:
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: "standard"
+  accessModes:
+    - ReadWriteMany
+  volumeName: kafka-keys-storage-pv
+
