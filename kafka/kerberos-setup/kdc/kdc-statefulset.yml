@@ -1,5 +1,5 @@
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: kdc-server
   namespace: kerberos-dev
@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: kdc-server
-          image: docker.io/library/kdc-server-1:0.5.15
+          image: docker.io/library/kdc-server-1:0.8.11
           imagePullPolicy: Never
           resources:
             limits:
@@ -30,17 +30,27 @@ spec:
             - name: REALM
               value: SNIFEE.COM
             - name: SUPPORTED_ENCRYPTION_TYPES
-              value: aes256-cts-hmac-sha1-96:normal
+              value: "aes256-cts-hmac-sha1-96:normal aes128-cts-hmac-sha1-96:normal"
             - name: KADMIN_PRINCIPAL
               value: kadmin/admin
             - name: KCLIENT_PRINCIPAL
-              value: client/client
-            - name: KBROKER_PRINCIPAL
-              value: kafka/broker
-            - name: KCONTROLLER_PRINCIPAL
-              value: kafka/controller
+              value: kafka/client
+            - name: PRINCIPAL_PREFIX
+              value: kafka
             - name: KADMIN_PASSWORD
               value: adminPass1234
+            - name: NODES
+              value: kafka-controller-0.kafka-controller-service;kafka-broker-3.kafka-broker-service
+            - name: DNS
+              value: svc.cluster.local
+            - name: KAFKA_KUBERNETES_NAMESPACES
+              value: kafka-dev
+            - name: KEYS_VALIDITY_DAYS
+              value: "3650"
+            - name: KEYSTORE_TYPE
+              value: "PKCS12"
+            - name: KEYS_PATH
+              value: "/mnt/keys/kafka"
           ports:
             - containerPort: 749
               name: kadmind-port

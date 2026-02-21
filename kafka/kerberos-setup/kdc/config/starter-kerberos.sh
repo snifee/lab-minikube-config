@@ -1,21 +1,14 @@
 #!/bin/bash
+# declare necessary variable
+KRB5KDC_PATH="/mnt/lib/krb5kdc"
 
 # Create necessary directories
-mkdir -p /var/lib/krb5kdc
-mkdir -p /etc/krb5kdc
 
-KADMIN_PRINCIPAL_FULL=$KADMIN_PRINCIPAL@$REALM
-KCLIENT_PRINCIPAL_FULL=$KCLIENT_PRINCIPAL@$REALM
-KBROKER_PRINCIPAL_FULL=$KBROKER_PRINCIPAL@$REALM
-KCONTROLLER_PRINCIPAL_FULL=$KCONTROLLER_PRINCIPAL@$REALM
-
-echo "REALM: $REALM"
-echo "KADMIN_PRINCIPAL_FULL: $KADMIN_PRINCIPAL_FULL"
-echo "KADMIN_PASSWORD: $KADMIN_PASSWORD"
-echo "KCONTROLLER_PRINCIPAL_FULL: $KCONTROLLER_PRINCIPAL_FULL"
-echo "KBROKER_PRINCIPAL_FULL: $KBROKER_PRINCIPAL_FULL"
-
-
+echo "Creating directory $KRB5KDC_PATH..."
+if [ ! -d "$KRB5KDC_PATH" ]; then
+    echo "No directory exist creating directory $KRB5KDC_PATH..."
+    mkdir -p "$KRB5KDC_PATH"
+fi
 
 # Function to check if KDC is running
 check_kdc_running() {
@@ -35,50 +28,23 @@ initialize_kdc() {
     service krb5-admin-server stop
     
     # Remove old database files if they exist
-    rm -rf /var/lib/krb5kdc/*
-    
-    # Create new KDC database
-    # kdb5_util create -s -r "${KRB5_REALM}" -P "${KRB5_ADMIN_PASSWORD}"
-
+    echo "delete $KRB5KDC_PATH/*"
+    rm -rf $KRB5KDC_PATH/*
     kdb5_util create -s -r "${REALM}" -P "${KADMIN_PASSWORD}"
 
-    echo "Creating admin principal..."
-    echo "addprinc -pw $KADMIN_PASSWORD $KADMIN_PRINCIPAL_FULL"
-    kadmin.local -q "addprinc -pw $KADMIN_PASSWORD $KADMIN_PRINCIPAL_FULL"
-    # Producer Container's User
-    echo "Creating broker principal..."
-    echo "addprinc -randkey $KCLIENT_PRINCIPAL_FULL"
-    kadmin.local -q "addprinc -randkey $KCLIENT_PRINCIPAL_FULL"
-
-    # Create broker principal
-    echo "Creating broker principal..."
-    echo "addprinc -randkey $KBROKER_PRINCIPAL_FULL"
-    kadmin.local -q "addprinc -randkey $KBROKER_PRINCIPAL_FULL"
-
-    # Create controller principal
-    echo "Creating controller principal..."
-    echo "addprinc -randkey $KCONTROLLER_PRINCIPAL_FULL"
-    kadmin.local -q "addprinc -randkey $KCONTROLLER_PRINCIPAL_FULL"
-
-    
     if [ $? -ne 0 ]; then
         echo "Failed to create KDC database"
         exit 1
     fi
-    
-    # Create admin principal
+
+    ./create-principal.sh
+    ./create-keytab.sh
 }
 
 # Check KDC database and initialize if needed
-if [ ! -f /var/lib/krb5kdc/principal ] || [ ! -s /var/lib/krb5kdc/principal ]; then
+if [ ! -f "$KRB5KDC_PATH/principal" ] || [ ! -s "$KRB5KDC_PATH/principal" ]; then
     echo "No valid KDC database found. Initializing..."
     initialize_kdc
-else
-    echo "KDC database exists, checking integrity..."
-    if ! check_kdc_running; then
-        echo "KDC not running with existing database. Reinitializing..."
-        initialize_kdc
-    fi
 fi
 
 # Start Kerberos services
@@ -111,7 +77,10 @@ else
     exit 1
 fi
 
-chmod 777 -R /mnt/keytabs
+echo "Create keys for controller, broker & client"
+./create-root-key.sh
+./create-node-keys.sh
+
 
 echo "Kerberos setup completed successfully"
 

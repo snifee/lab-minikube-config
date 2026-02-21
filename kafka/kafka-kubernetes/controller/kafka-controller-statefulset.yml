@@ -1,0 +1,114 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kafka-controller
+  namespace: kafka-dev
+  labels:
+    app: kafka-controller
+spec:
+  replicas: 1
+  serviceName: kafka-controller-service
+  selector:
+    matchLabels:
+      app: kafka-controller
+  template:
+    metadata:
+      labels:
+        app: kafka-controller
+    spec:
+      securityContext:
+        runAsUser: 0 # User ID 0 is root
+      containers:
+      - name: kafka-controller
+        image: apache/kafka:latest
+        imagePullPolicy: Never
+        resources:
+          limits:
+            memory: "1280Mi"
+            cpu: "500m"
+          requests:
+            memory: "1280Mi"
+            cpu: "500m"
+        ports:
+          - containerPort: 9091
+            name: controller
+          - containerPort: 9101
+            name: jmx-port
+        env:
+          - name: POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.labels['statefulset.kubernetes.io/pod-name']
+          ############################# Server Basics #############################
+          # Basic KRaft Controller Settings
+          - name: KAFKA_NODE_ID
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+          - name: KAFKA_KRAFT_MODE 
+            value: "true"
+          - name: KAFKA_PROCESS_ROLES
+            value: controller     
+          - name: KAFKA_CONTROLLER_QUORUM_VOTERS # KRaft Controller Quorum Mapping
+            value: 0@kafka-controller-0.kafka-controller-service.kafka-dev.svc.cluster.local:9091
+          - name: KAFKA_CONTROLLER_LISTENER_NAMES
+            value: CONTROLLER
+          ############################ Socket Server Settings #############################
+          # The address the socket server listens on.
+          - name: KAFKA_LISTENERS
+            value: CONTROLLER://0.0.0.0:9091
+          # Security Protocol Mapping
+          - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
+            value: CONTROLLER:SASL_SSL
+          ##########################  Authentication  ##########################
+          # SSL Configuration for Controller
+          - name: KAFKA_OPTS
+            value: "-Djava.security.auth.login.config=/etc/kafka/secrets/kafka-controller-0-jaas.conf -Djava.security.krb5.conf=/etc/krb5.conf.d/krb5.conf -Dsun.security.krb5.debug=true -Dsun.security.jgss.debug=true"
+          - name: KAFKA_SSL_KEYSTORE_LOCATION
+            value: /mnt/kafka-keys/keys/kafka/$(POD_NAME).kafka-controller-service.keystore.jks
+          - name: KAFKA_SSL_KEYSTORE_PASSWORD
+            value: adminPass1234
+          - name: KAFKA_SSL_KEY_PASSWORD
+            value: adminPass1234
+          - name: KAFKA_SSL_TRUSTSTORE_LOCATION
+            value: /mnt/kafka-keys/keys/kafka/$(POD_NAME).kafka-controller-service.truststore.jks 
+          - name: KAFKA_SSL_TRUSTSTORE_PASSWORD
+            value: adminPass1234
+          # SASL Kerberos Configuration
+          - name: KAFKA_SASL_ENABLED_MECHANISMS
+            value: GSSAPI
+          - name: KAFKA_SASL_MECHANISM_CONTROLLER_PROTOCOL
+            value: GSSAPI
+          - name: KAFKA_SASL_KERBEROS_SERVICE_NAME
+            value: kafka
+          - name: KAFKA_SASL_MECHANISM
+            value: SCRAM-SHA-256
+          # Authorization
+          - name: KAFKA_AUTHORIZER_CLASS_NAME
+            value: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+          - name: KAFKA_SUPER_USERS
+            value: User:kafka;User:controller
+          - name: KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND
+            value: 'false'
+          ############################# Log Basics #############################
+          - name: KAFKA_LOG_DIRS
+            value: /var/lib/kafka/data/kraft-controller-logs
+        volumeMounts:
+          - name: kafka-keys-storage
+            mountPath: /mnt/kafka-keys
+          - name: kafka-controller-0-jaas-config-volume
+            mountPath: /etc/kafka/secrets
+            readOnly: true
+          - name: krb5-conf
+            mountPath: /etc/krb5.conf.d
+            readOnly: true
+      volumes:
+        - name: kafka-keys-storage
+          persistentVolumeClaim:
+            claimName: kafka-keys-storage-pvc
+        - name: kafka-controller-0-jaas-config-volume
+          secret:
+            secretName: kafka-controller-0-jaas-config
+        - name: krb5-conf
+          secret:
+            secretName: krb5-conf

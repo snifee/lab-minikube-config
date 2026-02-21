@@ -9,10 +9,10 @@
 
 # echo "\nLoad image..."
 # minikube image load docker.io/library/$IMAGE_FULLNAME
-
+kafka/kafka-kubernetes/controller/config/
 echo "\nApply controller jaas config..."
-kubectl delete secret kafka-jaas-controller-config -n kafka-dev
-kubectl create secret generic kafka-jaas-controller-config --from-file=config/controller-jaas.conf -n kafka-dev
+kubectl delete secret kafka-controller-0-jaas-config -n kafka-dev
+kubectl create secret generic kafka-controller-0-jaas-config --from-file=config/kafka-controller-0-jaas.conf -n kafka-dev
 
 # echo "\nApply controller jaas config..."
 # kubectl create secret generic kafka-controller-keytab --from-file=config/kafka-controller.keytab -n kafka-dev
@@ -21,4 +21,5 @@ echo "\nStarting KDC server in Kubernetes..."
 kubectl apply -f kafka-controller-service.yml
 
 echo "\nWaiting for KDC server pod to be ready..."
-kubectl apply -f kafka-controller-deployment.yml
+kubectl delete -f kafka-controller-statefulset.yml
+kubectl apply -f kafka-controller-statefulset.yml

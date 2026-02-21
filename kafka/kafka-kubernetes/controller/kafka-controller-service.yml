@@ -4,6 +4,7 @@ metadata:
   name: kafka-controller-service
   namespace: kafka-dev
 spec:
+  clusterIP: None
   selector:
     app: kafka-controller
   ports:

@@ -23,3 +23,10 @@ A container running both a KDC and SSH server. KDC default ports are exposed, lo
 
 - `kubectl port-forward svc/kafka-broker-service 9092:9092 -n kafka-dev`
 -
+
+## Refrence
+
+- <https://github.com/khiemdoan/kafka-kraft-cluster-docker-compose/blob/main/compose.yaml> 
+
+---
+***Author: Arfal***

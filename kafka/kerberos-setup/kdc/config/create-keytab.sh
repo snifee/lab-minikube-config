@@ -1,33 +1,57 @@
 # Create necessary directories
-mkdir -p /var/lib/krb5kdc
-mkdir -p /etc/krb5kdc
 mkdir -p /mnt/keytabs/client-keytabs
 mkdir -p /mnt/keytabs/kafka-keytabs
 
 KADMIN_PRINCIPAL_FULL=$KADMIN_PRINCIPAL@$REALM
 KCLIENT_PRINCIPAL_FULL=$KCLIENT_PRINCIPAL@$REALM
-KBROKER_PRINCIPAL_FULL=$KBROKER_PRINCIPAL@$REALM
-KCONTROLLER_PRINCIPAL_FULL=$KCONTROLLER_PRINCIPAL@$REALM
-
-echo "REALM: $REALM"
-echo "KADMIN_PRINCIPAL_FULL: $KADMIN_PRINCIPAL_FULL"
-echo "KADMIN_PASSWORD: $KADMIN_PASSWORD"
-echo "KCONTROLLER_PRINCIPAL_FULL: $KCONTROLLER_PRINCIPAL_FULL"
-echo "KBROKER_PRINCIPAL_FULL: $KBROKER_PRINCIPAL_FULL"
+NODES=$NODES
+DNS=$DNS
+NAMESPACES=$KAFKA_KUBERNETES_NAMESPACES
+PRINCIPAL_PREFIX=$PRINCIPAL_PREFIX
+REALM=$REALM
+echo "################################################################"
+echo "############### Creating keytabs for kafka node ################"
+echo "################################################################"
+echo "REALM                 : $REALM"
+echo "KADMIN_PRINCIPAL_FULL : $KADMIN_PRINCIPAL_FULL"
+echo "KCLIENT_PRINCIPAL_FULL: $KCLIENT_PRINCIPAL_FULL"
+echo "KADMIN_PASSWORD       : $KADMIN_PASSWORD"
+echo "NODES                 : $NODES"
+echo "DNS                   : $DNS"
+echo "NAMESPACES            : $NAMESPACES"
+echo "PRINCIPAL_PREFIX      : $PRINCIPAL_PREFIX"
+echo "REALM                 : $REALM"
+echo "################################################################"
 
 # Producer Container's User
-echo "Creating broker keytab..."
-echo "ktadd -k /mnt/keytabs/client-keytabs/client-client.keytab $KCLIENT_PRINCIPAL_FULL"
-kadmin.local -q "ktadd -k /mnt/keytabs/client-keytabs/client-client.keytab $KCLIENT_PRINCIPAL_FULL"
-# Create broker  keytab
-echo "Creating broker  keytab..."
-echo "ktadd -k /mnt/keytabs/kafka-keytabs/kafka-broker.keytab $KBROKER_PRINCIPAL_FULL"
-kadmin.local -q "ktadd -k /mnt/keytabs/kafka-keytabs/kafka-broker.keytab $KBROKER_PRINCIPAL_FULL"
+CLIENT_KEYTAB_PATH="/mnt/keytabs/client-keytabs/client-client.keytab"
+if [ ! -e "$CLIENT_KEYTAB_PATH" ]; then
+    # rm "$CLIENT_KEYTAB_PATH"
+    echo "Creating client keytab..."
+    kadmin.local -q "ktadd -k $CLIENT_KEYTAB_PATH $KCLIENT_PRINCIPAL_FULL"
+    echo "----------------------------------------------------------------"ß
+else
+    echo "Keytab $CLIENT_KEYTAB_PATH exist"
+fi
 
-# Create controller  keytab
-echo "Creating controller  keytab..."
-echo "ktadd -k /mnt/keytabs/kafka-keytabs/kafka-controller.keytab $KCONTROLLER_PRINCIPAL_FULL"
-kadmin.local -q "ktadd -k /mnt/keytabs/kafka-keytabs/kafka-controller.keytab $KCONTROLLER_PRINCIPAL_FULL"
+IFS=";" read -ra knodes <<< "$NODES"
+
+for node in "${knodes[@]}"; do
+    # Create broker  keytab
+    KEYTABS_FILE="/mnt/keytabs/kafka-keytabs/$node.keytab"
+    PRINCIPAL="$PRINCIPAL_PREFIX/$node.$NAMESPACES.$DNS@$REALM"
+
+    if [ ! -e "$KEYTABS_FILE" ]; then
+        # rm "$BROKER_KEYTAB_PATH"
+        echo "Creating $KEYTABS_FILE"
+        echo "Principal $PRINCIPAL"
+        kadmin.local -q "ktadd -k $KEYTABS_FILE $PRINCIPAL"
+        echo "----------------------------------------------------------------"
+    else
+        echo "Keytab $KEYTABS_FILE exist"
+    fi
+done
 
 # Set proper permissions for keytabs
 chmod 777 -R /mnt/keytabs
+echo "################################################################"

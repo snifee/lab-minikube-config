@@ -4,6 +4,7 @@ metadata:
   name: kafka-broker-service
   namespace: kafka-dev
 spec:
+  clusterIP: None
   selector:
     app: kafka-broker
   ports:

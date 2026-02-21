@@ -1,8 +1,8 @@
 IMAGE_NAME=kdc-server-1
-IMAGE_TAG=0.5.15
+IMAGE_TAG=0.8.11
 IMAGE_FULLNAME=$IMAGE_NAME:$IMAGE_TAG
 
-echo "Building KDC server Docker image..."
+echo "Building KDC server Docker image $IMAGE_FULLNAME..."
 docker build -f Dockerfile -q -t $IMAGE_FULLNAME .
 
 echo "\nRun eval..."
@@ -17,8 +17,9 @@ kubectl apply -f kerberos-storage-pv.yml
 echo "\nApplying Kubernetes PVC for KDC server..."
 kubectl apply -f kerberos-storage-pvc.yml
 
-echo "\nStarting KDC server in Kubernetes..."
-kubectl apply -f service.yml
+echo "\nApplying KDC service yml in Kubernetes..."
+kubectl apply -f kdc-service.yml
 
-echo "\nWaiting for KDC server pod to be ready..."
-kubectl apply -f deployment.yml
+echo "\nApply for KDC deployment to be ready..."
+kubectl delete -f kdc-statefulset.yml
+kubectl apply -f kdc-statefulset.yml
