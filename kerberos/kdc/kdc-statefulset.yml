@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kdc-server
+  namespace: kerberos-dev
+  labels:
+    app: kdc-server
+spec:
+  replicas: 1
+  serviceName: kdc-service
+  selector:
+    matchLabels:
+      app: kdc-server
+  template:
+    metadata:
+      labels:
+        app: kdc-server
+    spec:
+      containers:
+        - name: kdc-server
+          image: docker.io/library/kdc-server-1:0.8.17
+          imagePullPolicy: Never
+          resources:
+            limits:
+              memory: "500Mi"
+              cpu: "500m"
+            requests:
+              memory: "500Mi"
+              cpu: "500m"
+          env:
+            - name: REALM
+              value: SNIFEE.COM
+            - name: SUPPORTED_ENCRYPTION_TYPES
+              value: "aes256-cts-hmac-sha1-96:normal aes128-cts-hmac-sha1-96:normal"
+            - name: KADMIN_PRINCIPAL
+              value: kadmin/admin
+            - name: KCLIENT_PRINCIPAL
+              value: kafka/client
+            - name: PRINCIPAL_PREFIX
+              value: kafka
+            - name: KADMIN_PASSWORD
+              value: adminPass1234
+            - name: NODES
+              value: kafka-controller-0.kafka-controller-service;kafka-broker-3.kafka-broker-service
+            - name: DNS
+              value: svc.cluster.local
+            - name: KAFKA_KUBERNETES_NAMESPACES
+              value: kafka-dev
+            - name: KEYS_VALIDITY_DAYS
+              value: "3650"
+            - name: KEYSTORE_TYPE
+              value: "PKCS12"
+            - name: KEYS_PATH
+              value: "/mnt/keys/kafka"
+          ports:
+            - containerPort: 7490
+              name: kadmind-port
+            - containerPort: 8889
+              # protocol: UDP
+              name: kdc-port
+          volumeMounts:
+            - name: kerberos-storage
+              mountPath: /mnt
+      volumes:
+        - name: kerberos-storage
+          persistentVolumeClaim:
+            claimName: kerberos-storage-pvc

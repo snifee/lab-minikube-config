@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kdc-ingress
+  namespace: kerberos-dev
+  labels:
+    app: kdc-server
+spec:
+  rules:
+  - host: kdc.test
+    http:
+      paths:
+      - pathType: Prefix
+        path: "/"
+        backend:
+          service:
+            name: kdc-service
+            port: 
+              number: 8888
