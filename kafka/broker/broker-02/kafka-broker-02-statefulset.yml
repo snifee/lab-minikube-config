@@ -1,0 +1,140 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kafka-broker-02
+  namespace: kafka-dev
+  labels:
+    app: kafka-broker-02
+spec:
+  serviceName: kafka-broker-02-service
+  replicas: 1
+  ordinals:
+    start: 3 
+  selector:
+    matchLabels:
+      app: kafka-broker-02
+  template:
+    metadata:
+      labels:
+        app: kafka-broker-02
+    spec:
+      securityContext:
+        runAsUser: 0 # User ID 0 is root
+      containers:
+      - name: broker
+        image: apache/kafka:latest
+        imagePullPolicy: Never
+        resources:
+          limits:
+            memory: "1280Mi"
+            cpu: "500m"
+          requests:
+            memory: "1280Mi"
+            cpu: "500m"
+        ports:
+          - containerPort: 9092
+            name: broker
+          - containerPort: 9090
+            name: broker-internal
+          - containerPort: 9102
+            name: jmx-port
+        env:
+          - name: POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.labels['statefulset.kubernetes.io/pod-name']
+          ############################# Socket Server Settings #############################
+          # Basic KRaft Broker Settings
+          - name: KAFKA_NODE_ID
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+          - name: KAFKA_BROKER_ID     # A unique ID for this Kafka instance.
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+          - name: KAFKA_KRAFT_MODE    # This enables KRaft mode in Kafka.
+            value: "true"
+          - name: KAFKA_PROCESS_ROLES # Kafka acts as both broker and controller.
+            value: broker
+          - name: KAFKA_LISTENERS     # The address the socket server listens on.
+            value: BROKER://:9092
+          - name: KAFKA_ADVERTISED_LISTENERS
+            value: BROKER://kafka-broker-02.kafka-broker-service.kafka-dev.svc.cluster.local:9092
+          # KRaft Controller Quorum Mapping
+          - name: KAFKA_CONTROLLER_QUORUM_VOTERS # Defines the controller voters.
+            value: "0@kafka-controller-0.kafka-controller-service.kafka-dev.svc.cluster.local:9091"
+          - name: KAFKA_CONTROLLER_LISTENER_NAMES
+            value: CONTROLLER
+          # Security Protocol Mapping
+          - name: KAFKA_OPTS
+            value: "-Djava.security.auth.login.config=/etc/kafka/secrets/broker-jaas.conf -Djava.security.krb5.conf=/etc/krb5.conf.d/krb5.conf -Djava.security.debug=gssloginconfig,logincontext,configfile,configparser  -Djavax.net.debug=ssl,handshake"
+          - name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP
+            value: BROKER:SASL_SSL,CONTROLLER:SASL_SSL
+          - name: KAFKA_INTER_BROKER_LISTENER_NAME
+            value: BROKER
+          ############################# Authentication #############################
+          # SSL settings
+          - name: KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM
+            value: ""
+          - name: KAFKA_SSL_KEYSTORE_LOCATION
+            value: /mnt/kafka-keys/keys/kafka/$(POD_NAME).kafka-broker-service.keystore.jks
+          - name: KAFKA_SSL_KEYSTORE_PASSWORD
+            value: adminPass1234
+          - name: KAFKA_SSL_KEY_PASSWORD
+            value: adminPass1234
+          - name: KAFKA_SSL_TRUSTSTORE_LOCATION
+            value: /mnt/kafka-keys/keys/kafka/$(POD_NAME).kafka-broker-service.truststore.jks
+          - name: KAFKA_SSL_TRUSTSTORE_PASSWORD
+            value: adminPass1234
+          # SASL_SSL Configuration
+          - name: KAFKA_SASL_KERBEROS_SERVICE_NAME
+            value: kafka
+          - name: KAFKA_SASL_ENABLED_MECHANISMS
+            value: GSSAPI
+          - name: KAFKA_SASL_MECHANISM_CONTROLLER_PROTOCOL
+            value: GSSAPI
+          - name: KAFKA_LISTENER_NAME_BROKER_SASL_KERBEROS_SERVICE_NAME
+            value: kafka
+          - name: KAFKA_LISTENER_NAME_CONTROLLER_SASL_KERBEROS_SERVICE_NAME
+            value: kafka
+          # Authorization
+          - name: KAFKA_AUTHORIZER_CLASS_NAME
+            value: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+          - name: KAFKA_SUPER_USERS
+            value: User:kafka
+          - name: KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND
+            value: 'false'
+          - name: KAFKA_INTER_BROKER_PROTOCOL_VERSION
+            value: '4.0'
+          ############################# Log Basics #############################
+          - name: KAFKA_LOG_DIRS # Where Kafka stores its logs.
+            value: /var/lib/kafka/data/kraft-broker-logs
+          - name: KAFKA_LOG_RETENTION_HOURS # Keep logs for 7 days.
+            value: '168'
+          ############################# Group Coordinator Settings #############################
+          - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE # Kafka will automatically create topics if needed.
+            value: "false" 
+          - name: KAFKA_DELETE_TOPIC_ENABLE
+            value: "false" 
+          - name: KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS # No delay for consumer rebalancing.
+            value: '0'
+        volumeMounts:
+          - name: kafka-keys-storage
+            mountPath: /mnt/kafka-keys
+          - name: jaas-config-volume
+            mountPath: /etc/kafka/secrets
+            readOnly: true
+          - name: krb5-conf
+            mountPath: /etc/krb5.conf.d
+            readOnly: true
+      volumes:
+        - name: kafka-keys-storage
+          persistentVolumeClaim:
+            claimName: kafka-keys-storage-pvc
+        - name: jaas-config-volume
+          secret:
+            secretName: kafka-jaas-broker-config
+        - name: krb5-conf
+          secret:
+            secretName: krb5-conf

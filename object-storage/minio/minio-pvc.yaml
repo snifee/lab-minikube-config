@@ -1,8 +1,8 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: kerberos-storage-pvc
-  namespace: kerberos-dev
+  name: minio-pvc
+  namespace: object-storage
 spec:
   resources:
     requests:
@@ -10,5 +10,5 @@ spec:
   storageClassName: "standard"
   accessModes:
     - ReadWriteMany
-  volumeName: "kerberos-storage-pv"
+  volumeName: minio-pv
 

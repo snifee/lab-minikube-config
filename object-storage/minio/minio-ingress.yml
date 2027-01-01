@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: minio-ingress
+  namespace: object-storage
+  labels:
+    app: minio
+spec:
+  rules:
+  - host: minio.test
+    http:
+      paths:
+      - pathType: Prefix
+        path: "/"
+        backend:
+          service:
+            name: minio-service
+            port: 
+              number: 9001
+      - pathType: Prefix
+        path: "/api"
+        backend:
+          service:
+            name: minio-service
+            port: 
+              number: 9000

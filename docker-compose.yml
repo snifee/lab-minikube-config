@@ -1,0 +1,50 @@
+services:
+  minio:
+    image: minio/minio:latest
+    ports:
+      - "9002:9000"
+      - "9003:9001"
+    container_name: "minio"
+    volumes:
+      - ~/minio/data:/data
+    environment:
+      - MINIO_ROOT_USER=ROOTNAME
+      - MINIO_ROOT_PASSWORD=CHANGEME123
+    command: server /data --console-address ":9001"
+  rabbitmq:
+    image: docker.io/library/rabbitmq:4-management-alpine
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 30s
+      timeout: 30s
+      retries: 3
+  upload-service:
+    container_name: file-upload-service
+    image: docker.io/library/upload-service
+    ports:
+      - "8080:8080"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+        # restart: true
+      minio:
+        condition: service_started
+  file-processing-engine:
+    container_name: file-processing-engine
+    image: docker.io/library/file-processing-engine
+    ports:
+      - "8081:8080"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+        # restart: true
+      minio:
+        condition: service_started
+volumes:
+  rabbitmq_data:

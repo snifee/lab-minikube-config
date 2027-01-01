@@ -1,22 +1,22 @@
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: kafka-broker
+  name: kafka-broker-01
   namespace: kafka-dev
   labels:
-    app: kafka-broker
+    app: kafka-broker-01
 spec:
-  serviceName: kafka-broker-service
+  serviceName: kafka-broker-01-service
   replicas: 1
   ordinals:
     start: 3 
   selector:
     matchLabels:
-      app: kafka-broker
+      app: kafka-broker-01
   template:
     metadata:
       labels:
-        app: kafka-broker
+        app: kafka-broker-01
     spec:
       securityContext:
         runAsUser: 0 # User ID 0 is root
@@ -36,7 +36,7 @@ spec:
             name: broker
           - containerPort: 9090
             name: broker-internal
-          - containerPort: 9101
+          - containerPort: 9102
             name: jmx-port
         env:
           - name: POD_NAME
@@ -60,7 +60,7 @@ spec:
           - name: KAFKA_LISTENERS     # The address the socket server listens on.
             value: BROKER://:9092
           - name: KAFKA_ADVERTISED_LISTENERS
-            value: BROKER://kafka-broker-0.kafka-broker-service.kafka-dev.svc.cluster.local:9092
+            value: BROKER://kafka-broker-01.kafka-broker-service.kafka-dev.svc.cluster.local:9092
           # KRaft Controller Quorum Mapping
           - name: KAFKA_CONTROLLER_QUORUM_VOTERS # Defines the controller voters.
             value: "0@kafka-controller-0.kafka-controller-service.kafka-dev.svc.cluster.local:9091"

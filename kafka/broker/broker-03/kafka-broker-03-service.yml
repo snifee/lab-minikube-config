@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-broker-03-service
+  namespace: kafka-dev
+spec:
+  selector:
+    app: kafka-broker-03
+  type: LoadBalancer
+  ports:
+    - name: broker
+      protocol: TCP
+      port: 9092
+      targetPort: 9092
+    - name: broker-internal
+      protocol: TCP
+      port: 9090
+      targetPort: 9090
+    - name: jmx-port
+      protocol: TCP
+      port: 9102
+      targetPort: 9102

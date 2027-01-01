@@ -15,6 +15,7 @@ kubectl create secret generic kafka-jaas-broker-config --from-file=config/broker
 # minikube image load docker.io/library/$IMAGE_FULLNAME
 
 echo "\nStarting KDC server in Kubernetes..."
+kubectl delete -f kafka-broker-service.yml
 kubectl apply -f kafka-broker-service.yml
 
 echo "\nWaiting for KDC server pod to be ready..."

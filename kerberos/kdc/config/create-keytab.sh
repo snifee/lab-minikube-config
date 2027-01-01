@@ -1,5 +1,8 @@
 # Create necessary directories
+# client-keytabs dirrectory will store keytab for client
 mkdir -p /mnt/keytabs/client-keytabs
+
+# client-keytabs dirrectory will store keytab for kafka broker and controller
 mkdir -p /mnt/keytabs/kafka-keytabs
 
 KADMIN_PRINCIPAL_FULL=$KADMIN_PRINCIPAL@$REALM

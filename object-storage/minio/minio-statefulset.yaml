@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: minio
+  namespace: object-storage
+spec:
+  selector:
+    matchLabels:
+      app: minio
+  serviceName: minio-service
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: minio
+    spec:
+      containers:
+      - name: minio
+        image: docker.io/minio/minio:latest
+        imagePullPolicy: Never
+        args: ['server','/data','--console-address',':9001']
+        env:
+          - name: MINIO_ROOT_USER
+            value: snifee
+          - name: MINIO_ROOT_PASSWORD
+            value: snifee1234
+        ports:
+        - containerPort: 9001
+          name: dashboard
+        - containerPort: 9000
+          name: minio-port
+        volumeMounts:
+        - name: minio-storage
+          mountPath: /data
+      volumes:
+        - name: minio-storage
+          persistentVolumeClaim:
+            claimName: minio-pvc
